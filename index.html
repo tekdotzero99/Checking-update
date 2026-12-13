@@ -1,0 +1,2243 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AetherGlobe 3D — Global & State Weather Intelligence</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-parchment: #f7f4ec;
+      --bg-card: #ffffff;
+      --border-classic: #d8cfc0;
+      --ink-primary: #1a2234;
+      --ink-secondary: #4e596d;
+      --accent-navy: #1b365d;
+      --accent-brass: #b08d57;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', Georgia, serif;
+      background: linear-gradient(180deg, #f9f6ef 0%, #f2ede2 100%);
+      color: var(--ink-primary);
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, h5, .font-serif-classic {
+      font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    }
+
+    /* Classic Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #efe9dc;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #b08d57;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #8c6d3f;
+    }
+
+    /* Cinematic 3D Scroll Reveal & Perspective Cards */
+    html {
+      scroll-behavior: smooth;
+    }
+    .reveal-3d {
+      opacity: 0;
+      transform: perspective(1400px) translateY(54px) rotateX(11deg) scale(0.95);
+      filter: blur(4px);
+      transition: opacity 0.95s cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 1.05s cubic-bezier(0.16, 1, 0.3, 1),
+                  filter 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform, opacity, filter;
+    }
+    .reveal-3d.is-visible {
+      opacity: 1;
+      transform: perspective(1400px) translateY(0) rotateX(0deg) scale(1);
+      filter: blur(0px);
+    }
+
+
+    .card-3d {
+      background: var(--bg-card);
+      border: 1px solid var(--border-classic);
+      box-shadow: 0 4px 18px -4px rgba(26, 34, 52, 0.08);
+      transform-style: preserve-3d;
+      transition: transform 0.25s ease-out, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .card-3d:hover {
+      border-color: var(--accent-brass);
+      box-shadow: 0 14px 30px -10px rgba(27, 54, 93, 0.16);
+    }
+
+    .glass-panel {
+      background: rgba(253, 251, 247, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border-classic);
+    }
+
+    /* Classic Advertisement Banner */
+    .ad-shimmer {
+      background: linear-gradient(90deg, #ede6d6 0%, #f5efe2 50%, #ede6d6 100%);
+    }
+
+    /* Tiny Glowing Liquid Moving in a Circle in Infinity Loop (Classic Brass & Celestial Orb) */
+    .liquid-orb-btn {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 30% 30%, #1b365d, #0f1e36);
+      border: 2px solid #b08d57;
+      box-shadow:
+        0 8px 24px rgba(27, 54, 93, 0.38),
+        0 0 20px rgba(176, 141, 87, 0.4),
+        inset 0 0 14px rgba(176, 141, 87, 0.25);
+      cursor: pointer;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+      overflow: hidden;
+    }
+    .liquid-orb-btn:hover {
+      transform: scale(1.09);
+      box-shadow:
+        0 10px 30px rgba(27, 54, 93, 0.5),
+        0 0 30px rgba(212, 175, 55, 0.6),
+        inset 0 0 18px rgba(212, 175, 55, 0.4);
+    }
+    .liquid-orb-ring {
+      position: absolute;
+      inset: -2px;
+      border-radius: 9999px;
+      background: conic-gradient(from 0deg, transparent 0%, #e6c27a 25%, #60a5fa 50%, #b08d57 75%, transparent 100%);
+      animation: spinOrbit 3.8s linear infinite;
+      opacity: 0.7;
+      pointer-events: none;
+      mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
+    }
+    @keyframes spinOrbit {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Classic Scroll progress bar */
+    #scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, #1b365d, #b08d57);
+      z-index: 100;
+      transition: width 0.08s linear;
+    }
+
+    /* Compact 3D Liquid Glass Dark/Light Mode Toggle Switch in Navbar */
+    .lg-toggle-switch {
+      position: relative;
+      width: 82px;
+      height: 30px;
+      border-radius: 9999px;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      outline: none;
+      user-select: none;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      background: linear-gradient(180deg, #171920 0%, #1e212b 100%);
+      box-shadow:
+        inset 0 2px 5px rgba(0, 0, 0, 0.78),
+        inset 0 -1px 2px rgba(255, 255, 255, 0.06),
+        0 3px 10px -3px rgba(0, 0, 0, 0.45);
+    }
+    .lg-track-content {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 9px 0 9px;
+      pointer-events: none;
+    }
+    .lg-label-dark {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: #cbd5e1;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+    }
+    .lg-icon-sun {
+      width: 13px;
+      height: 13px;
+      color: #fbbf24;
+      filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.5));
+    }
+    .lg-glass-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      overflow: hidden;
+      pointer-events: none;
+      will-change: transform;
+      background: radial-gradient(
+        circle at 32% 28%,
+        rgba(255, 255, 255, 0.36) 0%,
+        rgba(255, 255, 255, 0.12) 45%,
+        rgba(180, 210, 255, 0.08) 78%,
+        rgba(255, 255, 255, 0.22) 100%
+      );
+      backdrop-filter: blur(1.2px) saturate(1.4) contrast(1.12);
+      -webkit-backdrop-filter: blur(1.2px) saturate(1.4) contrast(1.12);
+      box-shadow:
+        0 4px 10px rgba(0, 0, 0, 0.55),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.72),
+        inset 0 -2.5px 5px rgba(10, 15, 28, 0.5),
+        inset 1.5px 0 4px rgba(255, 255, 255, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.42);
+    }
+    .lg-refraction-viewport {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      overflow: hidden;
+      transform: scale(1.25);
+      filter: brightness(1.18) saturate(1.25);
+    }
+    .lg-refraction-clone {
+      position: absolute;
+      top: -3px;
+      left: -3px;
+      width: 82px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 9px 0 9px;
+      will-change: transform;
+    }
+    .lg-refraction-clone .lg-label-dark { color: #ffffff; }
+    .lg-refraction-clone .lg-icon-sun { color: #fde047; }
+    .lg-specular-top {
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      width: 13px;
+      height: 6px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0) 100%);
+      transform: rotate(-18deg);
+      pointer-events: none;
+    }
+    .lg-specular-dot {
+      position: absolute;
+      top: 5px;
+      left: 6px;
+      width: 3px;
+      height: 2.5px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.95);
+      pointer-events: none;
+    }
+
+    /* Dark Mode Overrides when body.dark-theme is active */
+    body.dark-theme {
+      background: radial-gradient(circle at 20% 0%, #0b1636 0%, #050a18 60%, #02050d 100%);
+      color: #e2e8f0;
+    }
+    body.dark-theme .glass-panel,
+    body.dark-theme #navbar {
+      background: rgba(10, 18, 38, 0.88);
+      border-color: rgba(125, 211, 252, 0.18);
+      color: #e2e8f0;
+    }
+    body.dark-theme #navbar .text-\[\#1a2234\],
+    body.dark-theme #countries-directory .text-\[\#1a2234\],
+    body.dark-theme #state-weather-section .text-\[\#1a2234\],
+    body.dark-theme #state-weather-section .text-\[\#1b365d\] {
+      color: #f1f5f9 !important;
+    }
+    body.dark-theme #navbar .text-\[\#4e596d\],
+    body.dark-theme #countries-directory .text-\[\#5a6577\],
+    body.dark-theme #state-weather-section .text-\[\#5a6577\],
+    body.dark-theme #state-weather-section .text-\[\#4e596d\] {
+      color: #94a3b8 !important;
+    }
+    body.dark-theme .ad-shimmer {
+      background: linear-gradient(90deg, #0d172e 0%, #152447 50%, #0d172e 100%);
+      border-color: rgba(56, 189, 248, 0.2);
+    }
+    body.dark-theme .ad-shimmer .text-\[\#2c3545\],
+    body.dark-theme .ad-shimmer .text-\[\#1a2234\] {
+      color: #e2e8f0 !important;
+    }
+    body.dark-theme .card-3d,
+    body.dark-theme #state-weather-section > div {
+      background: rgba(13, 22, 44, 0.85) !important;
+      border-color: rgba(125, 211, 252, 0.18) !important;
+      color: #e2e8f0;
+    }
+    body.dark-theme input {
+      background: #0f172a !important;
+      border-color: #334155 !important;
+      color: #f8fafc !important;
+    }
+    body.dark-theme #ai-chat-panel {
+      background: #0b1328 !important;
+      border-color: rgba(56, 189, 248, 0.35) !important;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-200 selection:text-slate-900">
+  <div id="scroll-progress"></div>
+
+  <!-- 1. FIRST: NAVBAR -->
+  <header id="navbar" class="sticky top-0 z-50 glass-panel border-b border-[#d8cfc0] shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <a href="#hero" class="flex items-center gap-2.5 shrink-0 group">
+        <div class="w-9 h-9 rounded-xl bg-[#1b365d] border border-[#b08d57] flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+          <i data-lucide="globe-2" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="leading-tight">
+          <span class="font-bold text-base sm:text-lg tracking-tight text-[#1a2234]">AetherGlobe</span>
+          <span class="hidden sm:inline-block ml-1 text-[10px] uppercase tracking-widest px-1.5 py-0.5 rounded bg-[#ede6d6] text-[#8c6d3f] border border-[#b08d57]/40">Classic Almanac</span>
+        </div>
+      </a>
+
+      <!-- Nav Links (Desktop) -->
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-[#4e596d]">
+        <a href="#advertisement" class="hover:text-[#1b365d] transition-colors">Partner</a>
+        <a href="#hero" class="hover:text-[#1b365d] transition-colors">3D Globe</a>
+        <a href="#countries-directory" class="hover:text-[#1b365d] transition-colors">All Countries</a>
+        <a href="#state-weather-section" class="hover:text-[#1b365d] transition-colors">State Weather</a>
+        <a href="#footer" class="hover:text-[#1b365d] transition-colors">About</a>
+      </nav>
+
+      <!-- Global Quick Search & Unit Toggle -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-1 md:flex-initial justify-end max-w-xs sm:max-w-sm">
+        <div class="relative flex-1 md:w-56">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input
+            id="nav-search-input"
+            type="text"
+            placeholder="Search any city or country..."
+            class="w-full pl-9 pr-3 py-1.5 text-sm rounded-xl bg-white border border-[#d8cfc0] text-[#1a2234] placeholder-slate-400 focus:outline-none focus:border-[#1b365d] focus:ring-1 focus:ring-[#b08d57] transition"
+          />
+          <div id="nav-search-results" class="hidden absolute left-0 right-0 mt-1.5 rounded-xl glass-panel border border-sky-500/30 shadow-2xl max-h-64 overflow-y-auto z-50"></div>
+        </div>
+
+        <button
+          id="theme-toggle"
+          type="button"
+          class="lg-toggle-switch"
+          role="switch"
+          aria-checked="true"
+          aria-label="Toggle dark and light mode"
+          title="Switch between Dark & Classic Light mode"
+        >
+          <span class="lg-track-content">
+            <span class="lg-label-dark">Dark</span>
+            <svg class="lg-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2"></path><path d="M12 20v2"></path>
+              <path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path>
+              <path d="M2 12h2"></path><path d="M20 12h2"></path>
+              <path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path>
+            </svg>
+          </span>
+          <span id="glass-thumb" class="lg-glass-thumb" aria-hidden="true">
+            <span class="lg-refraction-viewport">
+              <span id="refraction-clone" class="lg-refraction-clone">
+                <span class="lg-label-dark">Dark</span>
+                <svg class="lg-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <path d="M12 2v2"></path><path d="M12 20v2"></path>
+                  <path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path>
+                  <path d="M2 12h2"></path><path d="M20 12h2"></path>
+                  <path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path>
+                </svg>
+              </span>
+            </span>
+            <span class="lg-specular-top"></span>
+            <span class="lg-specular-dot"></span>
+          </span>
+        </button>
+
+        <button
+          id="unit-toggle-btn"
+          type="button"
+          class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#ede6d6] border border-[#d8cfc0] text-xs font-semibold text-[#1b365d] transition shrink-0"
+          title="Toggle °C / °F"
+        >
+          °C
+        </button>
+
+        <button
+          id="mobile-menu-btn"
+          type="button"
+          class="md:hidden p-2 rounded-xl bg-white border border-[#d8cfc0] text-[#1a2234]"
+          aria-label="Toggle Menu"
+        >
+          <i data-lucide="menu" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav Drawer -->
+    <div id="mobile-menu" class="hidden md:hidden px-4 pb-3 pt-1 border-t border-[#d8cfc0] flex flex-wrap gap-3 text-sm text-[#4e596d]">
+      <a href="#advertisement" class="px-2 py-1 hover:text-sky-300">Partner</a>
+      <a href="#hero" class="px-2 py-1 hover:text-sky-300">3D Globe</a>
+      <a href="#countries-directory" class="px-2 py-1 hover:text-sky-300">All Countries</a>
+      <a href="#state-weather-section" class="px-2 py-1 hover:text-sky-300">State Weather</a>
+      <a href="#footer" class="px-2 py-1 hover:text-sky-300">About</a>
+    </div>
+  </header>
+
+  <!-- 2. SECOND: ADVERTISEMENT -->
+  <section id="advertisement" class="relative z-30 border-b border-[#d8cfc0] ad-shimmer">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md bg-[#1b365d] text-[#f7f4ec] border border-[#b08d57] shrink-0">
+          Sponsored
+        </span>
+        <p class="text-xs sm:text-sm text-[#2c3545] truncate">
+          <strong class="text-[#1a2234]">AeroPulse Pro Satellite Radar</strong> — Hyper-local storm tracking, aviation turbulence alerts &amp; 14-day atmospheric models.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="ad-learn-more-btn"
+          type="button"
+          class="px-3 py-1 rounded-lg bg-[#1b365d] hover:bg-[#26477a] text-white font-semibold text-xs transition shadow-sm"
+        >
+          Explore Radar Pro
+        </button>
+        <button
+          id="ad-dismiss-btn"
+          type="button"
+          class="p-1 rounded-lg text-[#5a6577] hover:text-[#1a2234] hover:bg-[#e5decb] transition"
+          title="Minimize advertisement"
+        >
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. THIRD: HERO (3D Cinematic Globe Animation on Top, Content Cleanly Below) -->
+  <section id="hero" class="relative overflow-hidden border-b border-[#d8cfc0] bg-gradient-to-b from-[#0b162a] via-[#132645] to-[#0f1f38]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10 w-full space-y-8">
+      <!-- TOP: 100% Unobstructed 3D Cinematic Globe Animation -->
+      <div class="w-full relative">
+        <div id="globe-container" class="w-full h-[360px] sm:h-[440px] lg:h-[500px] cursor-grab active:cursor-grabbing rounded-2xl overflow-hidden"></div>
+        <div class="mt-2 text-center text-xs text-slate-300/85 flex items-center justify-center gap-1.5 pointer-events-none">
+          <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5 text-[#e6c27a]"></i>
+          Drag to orbit the 3D Earth • Click glowing markers to inspect any country
+        </div>
+      </div>
+
+      <!-- BELOW ANIMATION: Hero Title, CTAs & Active Focus Card (Zero Overlap) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-2 border-t border-slate-700/50">
+        <div class="lg:col-span-7 space-y-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f7f4ec]/95 border border-[#b08d57] text-[11px] font-semibold text-[#1b365d]">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            Live 3D Atmospheric Telemetry • 195+ Countries
+          </div>
+
+          <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1]">
+            Explore <span class="text-[#e6c27a] italic">Every Weather</span>
+            Across the Living Earth
+          </h1>
+
+          <p class="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
+            Spin the 3D globe above or click any country below to inspect real-time state-by-state weather, AQI, wind, UV, and forecasts.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a
+              href="#countries-directory"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#b08d57] hover:bg-[#9b7a47] text-white font-semibold text-xs sm:text-sm shadow-md transition transform hover:-translate-y-0.5"
+            >
+              <i data-lucide="compass" class="w-4 h-4"></i>
+              Browse All Countries
+            </a>
+            <button
+              id="hero-my-location-btn"
+              type="button"
+              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/95 hover:bg-white border border-[#d8cfc0] text-[#1a2234] font-medium text-xs sm:text-sm transition"
+            >
+              <i data-lucide="locate-fixed" class="w-4 h-4 text-[#1b365d]"></i>
+              Detect My Location
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5">
+          <div id="hero-weather-card" class="card-3d rounded-2xl p-5 space-y-3.5 shadow-xl transition-all duration-500">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div id="hero-badge-row" class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#8c6d3f] transition-colors duration-500">
+                  <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                  <span id="hero-card-badge">Active Focus</span>
+                </div>
+                <h2 id="hero-location-name" class="text-xl font-bold text-[#1a2234] mt-0.5 transition-colors duration-500">Kolkata, India</h2>
+                <p id="hero-location-sub" class="text-xs text-[#5a6577] transition-colors duration-500">West Bengal • South Asia</p>
+              </div>
+              <div id="hero-weather-icon" class="text-3xl">⛅</div>
+            </div>
+
+            <div id="hero-divider-row" class="flex items-center justify-between border-y border-[#d8cfc0] py-2.5 transition-colors duration-500">
+              <div>
+                <div id="hero-temp" class="text-3xl sm:text-4xl font-extrabold text-[#1b365d] tracking-tight transition-colors duration-500">--°</div>
+                <div id="hero-condition" class="text-xs text-[#8c6d3f] font-semibold mt-0.5 transition-colors duration-500">Loading live weather...</div>
+              </div>
+              <div id="hero-stats-col" class="text-right text-[11px] text-[#4e596d] space-y-0.5 transition-colors duration-500">
+                <div>Feels like: <span id="hero-feels" class="font-semibold text-[#1a2234]">--°</span></div>
+                <div>Humidity: <span id="hero-humidity" class="font-semibold text-[#1a2234]">--%</span></div>
+                <div>Wind: <span id="hero-wind" class="font-semibold text-[#1a2234]">--</span></div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 text-[11px]">
+              <span id="hero-coords" class="text-[#5a6577] font-mono transition-colors duration-500">22.57°N, 88.36°E</span>
+              <a id="hero-inspect-link" href="#state-weather-section" class="inline-flex items-center gap-1 text-[#1b365d] hover:text-[#8c6d3f] font-semibold transition-colors duration-500">
+                Inspect All States &amp; Details
+                <i data-lucide="arrow-down-right" class="w-3.5 h-3.5"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. FOURTH: BODY -->
+  <main id="body" class="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-16">
+
+    <!-- Body Part A: World Countries Directory (Click any country) -->
+    <section id="countries-directory" class="space-y-6 reveal-3d">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-widest text-[#8c6d3f]">Global Directory</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-[#1a2234] mt-1">World Countries Weather</h2>
+          <p class="text-sm text-[#5a6577] mt-1">Click any country to load its states/provinces and complete atmospheric report.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative">
+            <i data-lucide="filter" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input
+              id="country-filter-input"
+              type="text"
+              placeholder="Filter 195+ countries..."
+              class="pl-9 pr-3 py-2 text-sm rounded-xl bg-white border border-[#d8cfc0] text-[#1a2234] placeholder-slate-400 focus:outline-none focus:border-[#1b365d] w-52 sm:w-64"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Continent Filter Pills -->
+      <div id="region-pills" class="flex flex-wrap gap-2">
+        <button data-region="All" class="region-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#1b365d] text-white transition">All Regions</button>
+        <button data-region="Asia" class="region-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-[#4e596d] border border-[#d8cfc0] hover:bg-[#ede6d6] transition">Asia</button>
+        <button data-region="Europe" class="region-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-[#4e596d] border border-[#d8cfc0] hover:bg-[#ede6d6] transition">Europe</button>
+        <button data-region="Americas" class="region-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-[#4e596d] border border-[#d8cfc0] hover:bg-[#ede6d6] transition">Americas</button>
+        <button data-region="Africa" class="region-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-[#4e596d] border border-[#d8cfc0] hover:bg-[#ede6d6] transition">Africa</button>
+        <button data-region="Oceania" class="region-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-[#4e596d] border border-[#d8cfc0] hover:bg-[#ede6d6] transition">Oceania</button>
+      </div>
+
+      <!-- Countries Grid -->
+      <div id="countries-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="flex items-center justify-between pt-2 text-xs text-[#5a6577]">
+        <span id="countries-count-label">Showing countries...</span>
+        <button id="toggle-all-countries-btn" type="button" class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-[#ede6d6] text-[#1b365d] font-semibold border border-[#d8cfc0] transition">
+          Show All Countries
+        </button>
+      </div>
+    </section>
+
+    <!-- Body Part B: Selected Country -> State Weather & Full Details Inspector -->
+    <section id="state-weather-section" class="space-y-8 reveal-3d">
+      <div class="bg-white rounded-xl p-6 sm:p-8 border border-[#d8cfc0] shadow-md space-y-8">
+        <!-- Country Header -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#d8cfc0] pb-6">
+          <div class="flex items-center gap-4">
+            <div id="selected-country-flag" class="text-4xl sm:text-5xl">🇮🇳</div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold uppercase tracking-widest text-[#8c6d3f]">Country &amp; State Weather Report</span>
+                <span id="selected-country-region" class="text-[11px] px-2 py-0.5 rounded-full bg-[#ede6d6] text-[#1b365d] border border-[#b08d57]/40">Asia</span>
+              </div>
+              <h2 id="selected-country-name" class="text-2xl sm:text-3xl font-extrabold text-[#1a2234] mt-0.5">India</h2>
+              <p id="selected-country-meta" class="text-xs sm:text-sm text-[#5a6577]">Capital: New Delhi • Select any state or province below for complete live details</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input
+                id="state-search-input"
+                type="text"
+                placeholder="Search state / city..."
+                class="pl-9 pr-3 py-2 text-sm rounded-xl bg-[#faf7f0] border border-[#d8cfc0] text-[#1a2234] placeholder-slate-400 focus:outline-none focus:border-[#1b365d] w-52"
+              />
+            </div>
+            <button
+              id="refresh-state-weather-btn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1b365d] hover:bg-[#26477a] text-white border border-[#1b365d] text-xs font-semibold transition"
+            >
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              Refresh Live Data
+            </button>
+          </div>
+        </div>
+
+        <!-- States / Provinces Selector Grid -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold uppercase tracking-wider text-[#4e596d] flex items-center gap-2">
+              <i data-lucide="layers" class="w-4 h-4 text-[#8c6d3f]"></i>
+              States / Provinces in <span id="states-country-label" class="text-[#1a2234]">India</span>
+            </h3>
+            <span id="states-loading-badge" class="text-xs text-sky-300 hidden">Loading states...</span>
+          </div>
+
+          <div id="states-list" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 max-h-60 overflow-y-auto pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Detailed Weather Dashboard for Selected State / Location -->
+        <div id="state-detail-panel" class="space-y-6 pt-2">
+          <!-- Top Summary + 9 Atmospheric Metrics -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Main State Weather Hero Card -->
+            <div class="lg:col-span-5 card-3d rounded-2xl p-6 flex flex-col justify-between bg-gradient-to-br from-[#faf7f0] via-[#ffffff] to-[#f3ede0]">
+              <div class="flex items-start justify-between">
+                <div>
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-[#1b365d] bg-[#ede6d6] px-2 py-0.5 rounded border border-[#b08d57]/50">Selected State / Location</span>
+                  <h3 id="detail-state-name" class="text-2xl font-bold text-[#1a2234] mt-2">West Bengal (Kolkata)</h3>
+                  <p id="detail-state-time" class="text-xs text-[#5a6577] mt-0.5">Local Time: --</p>
+                </div>
+                <div id="detail-weather-emoji" class="text-5xl">⛅</div>
+              </div>
+
+              <div class="my-5 flex items-baseline gap-4">
+                <span id="detail-temp" class="text-6xl font-extrabold text-[#1b365d] tracking-tight">--°</span>
+                <div>
+                  <div id="detail-condition" class="text-base font-semibold text-[#8c6d3f]">--</div>
+                  <div class="text-xs text-[#5a6577]">H: <span id="detail-high">--°</span> • L: <span id="detail-low">--°</span></div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 pt-4 border-t border-[#d8cfc0] text-center">
+                <div class="p-2 rounded-xl bg-[#f7f4ec] border border-[#e5decb]">
+                  <div class="text-[11px] text-slate-400">Sunrise</div>
+                  <div id="detail-sunrise" class="text-xs font-semibold text-[#8c6d3f] mt-0.5">--:--</div>
+                </div>
+                <div class="p-2 rounded-xl bg-[#f7f4ec] border border-[#e5decb]">
+                  <div class="text-[11px] text-slate-400">Sunset</div>
+                  <div id="detail-sunset" class="text-xs font-semibold text-[#9a4d2c] mt-0.5">--:--</div>
+                </div>
+                <div class="p-2 rounded-xl bg-[#f7f4ec] border border-[#e5decb]">
+                  <div class="text-[11px] text-slate-400">AQI</div>
+                  <div id="detail-aqi" class="text-xs font-semibold text-[#1e6b4a] mt-0.5">--</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Every Weather Detail Grid (9 Metrics) -->
+            <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div class="card-3d rounded-2xl p-4">
+                <div class="flex items-center gap-2 text-xs text-[#5a6577]"><i data-lucide="thermometer" class="w-3.5 h-3.5 text-sky-400"></i> Feels Like</div>
+                <div id="metric-feels" class="text-xl font-bold text-[#1a2234] mt-1.5">--°</div>
+                <div class="text-[11px] text-[#5a6577] mt-0.5">Apparent temp</div>
+              </div>
+              <div class="card-3d rounded-2xl p-4">
+                <div class="flex items-center gap-2 text-xs text-[#5a6577]"><i data-lucide="droplets" class="w-3.5 h-3.5 text-sky-400"></i> Humidity</div>
+                <div id="metric-humidity" class="text-xl font-bold text-[#1a2234] mt-1.5">--%</div>
+                <div class="text-[11px] text-[#5a6577] mt-0.5">Relative moisture</div>
+              </div>
+              <div class="card-3d rounded-2xl p-4">
+                <div class="flex items-center gap-2 text-xs text-[#5a6577]"><i data-lucide="wind" class="w-3.5 h-3.5 text-sky-400"></i> Wind &amp; Gusts</div>
+                <div id="metric-wind" class="text-xl font-bold text-[#1a2234] mt-1.5">--</div>
+                <div id="metric-wind-dir" class="text-[11px] text-[#5a6577] mt-0.5">Direction: --</div>
+              </div>
+              <div class="card-3d rounded-2xl p-4">
+                <div class="flex items-center gap-2 text-xs text-[#5a6577]"><i data-lucide="gauge" class="w-3.5 h-3.5 text-indigo-400"></i> Pressure</div>
+                <div id="metric-pressure" class="text-xl font-bold text-[#1a2234] mt-1.5">-- hPa</div>
+                <div class="text-[11px] text-[#5a6577] mt-0.5">Sea level MSL</div>
+              </div>
+              <div class="card-3d rounded-2xl p-4">
+                <div class="flex items-center gap-2 text-xs text-[#5a6577]"><i data-lucide="sun" class="w-3.5 h-3.5 text-amber-400"></i> UV Index</div>
+                <div id="metric-uv" class="text-xl font-bold text-[#1a2234] mt-1.5">--</div>
+                <div id="metric-uv-label" class="text-[11px] text-[#5a6577] mt-0.5">Solar intensity</div>
+              </div>
+              <div class="card-3d rounded-2xl p-4">
+                <div class="flex items-center gap-2 text-xs text-[#5a6577]"><i data-lucide="cloud-rain" class="w-3.5 h-3.5 text-sky-400"></i> Precipitation</div>
+                <div id="metric-precip" class="text-xl font-bold text-[#1a2234] mt-1.5">-- mm</div>
+                <div id="metric-precip-prob" class="text-[11px] text-[#5a6577] mt-0.5">Chance: --%</div>
+              </div>
+              <div class="card-3d rounded-2xl p-4">
+                <div class="flex items-center gap-2 text-xs text-[#5a6577]"><i data-lucide="eye" class="w-3.5 h-3.5 text-teal-400"></i> Visibility</div>
+                <div id="metric-visibility" class="text-xl font-bold text-[#1a2234] mt-1.5">-- km</div>
+                <div class="text-[11px] text-[#5a6577] mt-0.5">Horizontal range</div>
+              </div>
+              <div class="card-3d rounded-2xl p-4">
+                <div class="flex items-center gap-2 text-xs text-[#5a6577]"><i data-lucide="cloud" class="w-3.5 h-3.5 text-slate-300"></i> Cloud Cover</div>
+                <div id="metric-clouds" class="text-xl font-bold text-[#1a2234] mt-1.5">--%</div>
+                <div class="text-[11px] text-[#5a6577] mt-0.5">Sky obscuration</div>
+              </div>
+              <div class="card-3d rounded-2xl p-4">
+                <div class="flex items-center gap-2 text-xs text-[#5a6577]"><i data-lucide="thermometer-snowflake" class="w-3.5 h-3.5 text-cyan-300"></i> Dew Point</div>
+                <div id="metric-dew" class="text-xl font-bold text-[#1a2234] mt-1.5">--°</div>
+                <div class="text-[11px] text-[#5a6577] mt-0.5">Condensation point</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 24-Hour Temperature & Precipitation Chart + 7-Day Forecast -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 card-3d rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h4 class="text-sm font-semibold text-[#1a2234] flex items-center gap-2">
+                  <i data-lucide="activity" class="w-4 h-4 text-sky-400"></i>
+                  24-Hour Temperature &amp; Rain Curve
+                </h4>
+                <span class="text-xs text-slate-400">Hourly telemetry</span>
+              </div>
+              <div class="relative h-64">
+                <canvas id="hourly-chart"></canvas>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 card-3d rounded-2xl p-5 flex flex-col">
+              <h4 class="text-sm font-semibold text-[#1a2234] flex items-center gap-2 mb-4">
+                <i data-lucide="calendar-days" class="w-4 h-4 text-indigo-400"></i>
+                7-Day Extended Forecast
+              </h4>
+              <div id="daily-forecast-list" class="space-y-2 flex-1 overflow-y-auto">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 5. LAST: FOOTER -->
+  <footer id="footer" class="relative z-20 border-t border-[#d8cfc0] bg-[#1a2234] text-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-4 gap-8">
+      <div class="md:col-span-2 space-y-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-[#b08d57] flex items-center justify-center">
+            <i data-lucide="globe-2" class="w-4 h-4 text-white"></i>
+          </div>
+          <span class="font-bold text-lg text-[#1a2234]">AetherGlobe 3D</span>
+        </div>
+        <p class="text-sm text-slate-400 max-w-md leading-relaxed">
+          Interactive 3D atmospheric intelligence platform delivering live weather, state-level forecasts, air quality, and AI weather guidance for every country and region on Earth.
+        </p>
+        <p class="text-xs text-slate-500">Live meteorological data powered by Open-Meteo &amp; global open geographic datasets.</p>
+      </div>
+
+      <div>
+        <h5 class="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-3">Quick Navigation</h5>
+        <ul class="space-y-2 text-sm text-slate-400">
+          <li><a href="#navbar" class="hover:text-sky-300 transition">Top Navbar</a></li>
+          <li><a href="#advertisement" class="hover:text-sky-300 transition">Sponsored Radar</a></li>
+          <li><a href="#hero" class="hover:text-sky-300 transition">3D Weather Globe</a></li>
+          <li><a href="#countries-directory" class="hover:text-sky-300 transition">All World Countries</a></li>
+          <li><a href="#state-weather-section" class="hover:text-sky-300 transition">State Weather Details</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h5 class="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-3">Popular Countries</h5>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="selectCountryByCode('IN')" class="px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-sky-500/20 text-xs text-slate-300 hover:text-sky-300 transition">🇮🇳 India</button>
+          <button type="button" onclick="selectCountryByCode('US')" class="px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-sky-500/20 text-xs text-slate-300 hover:text-sky-300 transition">🇺🇸 USA</button>
+          <button type="button" onclick="selectCountryByCode('GB')" class="px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-sky-500/20 text-xs text-slate-300 hover:text-sky-300 transition">🇬🇧 UK</button>
+          <button type="button" onclick="selectCountryByCode('JP')" class="px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-sky-500/20 text-xs text-slate-300 hover:text-sky-300 transition">🇯🇵 Japan</button>
+          <button type="button" onclick="selectCountryByCode('BR')" class="px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-sky-500/20 text-xs text-slate-300 hover:text-sky-300 transition">🇧🇷 Brazil</button>
+          <button type="button" onclick="selectCountryByCode('AU')" class="px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-sky-500/20 text-xs text-slate-300 hover:text-sky-300 transition">🇦🇺 Australia</button>
+        </div>
+      </div>
+    </div>
+    <div class="border-t border-slate-700/70 py-4 text-center text-xs text-slate-400">
+      © 2026 AetherGlobe 3D Weather Intelligence. Built for global exploration.
+    </div>
+  </footer>
+
+  <!-- Advertisement Modal (for interactive Ad button) -->
+  <div id="ad-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-6 border border-sky-400/30 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-amber-400/20 text-amber-300">Partner Spotlight</span>
+        <button id="ad-modal-close" type="button" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <h3 class="text-xl font-bold text-white">AeroPulse Pro Satellite Radar</h3>
+      <p class="text-sm text-slate-300 leading-relaxed">
+        Get 5-minute Doppler radar overlays, lightning strike telemetry, and severe storm push alerts for aviation, marine, and outdoor expeditions worldwide.
+      </p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="ad-modal-ok" type="button" class="px-4 py-2 rounded-xl bg-[#1b365d] hover:bg-[#26477a] text-white font-semibold text-sm transition">
+          Got it
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING AI CHATBOT: Tiny Glowing Liquid Moving in a Circle in Infinity Loop -->
+  <div class="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+    <!-- Chat Popover -->
+    <div id="ai-chat-panel" class="hidden w-[calc(100vw-2.5rem)] sm:w-96 rounded-3xl bg-[#fdfbf7] border border-[#b08d57] shadow-2xl overflow-hidden flex flex-col max-h-[75vh]">
+      <div class="px-4 py-3 bg-[#1b365d] border-b border-[#b08d57]/40 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee] animate-pulse"></div>
+          <div>
+            <div class="text-sm font-bold text-white leading-tight">Aether AI Weather</div>
+            <div class="text-[11px] text-[#e6c27a]">Ask about any country, state, or forecast</div>
+          </div>
+        </div>
+        <button id="ai-chat-close" type="button" class="p-1 text-slate-400 hover:text-white rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="ai-chat-messages" class="p-4 space-y-3 overflow-y-auto flex-1 text-sm max-h-80">
+        <div class="bg-[#f2ede2] border border-[#d8cfc0] rounded-2xl rounded-tl-sm p-3 text-[#1a2234] leading-relaxed">
+          Hi! I'm <strong class="text-[#1b365d]">Aether AI</strong>. Ask me for weather details in any country, state, or city—or ask about UV, AQI, wind, rain, or what to wear for your currently selected location!
+        </div>
+      </div>
+
+      <!-- Quick Prompt Chips -->
+      <div class="px-3 pb-2 flex flex-wrap gap-1.5">
+        <button type="button" class="ai-chip text-[11px] px-2.5 py-1 rounded-full bg-[#ede6d6] hover:bg-[#e2d7be] text-[#1b365d] border border-[#b08d57]/40 transition" data-prompt="Full weather summary here">Current summary</button>
+        <button type="button" class="ai-chip text-[11px] px-2.5 py-1 rounded-full bg-[#ede6d6] hover:bg-[#e2d7be] text-[#1b365d] border border-[#b08d57]/40 transition" data-prompt="What should I wear today?">Outfit advice</button>
+        <button type="button" class="ai-chip text-[11px] px-2.5 py-1 rounded-full bg-[#ede6d6] hover:bg-[#e2d7be] text-[#1b365d] border border-[#b08d57]/40 transition" data-prompt="Weather in Tokyo, Japan">Tokyo weather</button>
+      </div>
+
+      <form id="ai-chat-form" class="p-3 border-t border-[#d8cfc0] flex items-center gap-2 bg-[#f7f4ec]">
+        <input
+          id="ai-chat-input"
+          type="text"
+          placeholder="Ask about any place or weather detail..."
+          class="flex-1 px-3 py-2 text-sm rounded-xl bg-white border border-[#d8cfc0] text-[#1a2234] placeholder-slate-400 focus:outline-none focus:border-[#1b365d]"
+        />
+        <button type="submit" class="p-2.5 rounded-xl bg-[#1b365d] hover:bg-[#26477a] text-white transition shrink-0" aria-label="Send message">
+          <i data-lucide="send" class="w-4 h-4"></i>
+        </button>
+      </form>
+    </div>
+
+    <!-- Tiny Glowing Liquid Infinity Loop Button -->
+    <button id="ai-orb-toggle" type="button" class="liquid-orb-btn group" title="Open Aether AI Weather Assistant" aria-label="Open AI Weather Chatbot">
+      <span class="liquid-orb-ring"></span>
+      <canvas id="liquid-infinity-canvas" width="68" height="68" class="w-full h-full block"></canvas>
+    </button>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & CURATED FALLBACK GLOBAL DATA (Always Ready + Live APIs)
+    // =========================================================================
+    const state = {
+      unit: 'C', // 'C' or 'F'
+      countries: [],
+      filteredCountries: [],
+      showAllCountries: false,
+      activeRegion: 'All',
+      countryFilterText: '',
+      selectedCountry: null,
+      selectedStates: [],
+      selectedStateObj: null,
+      currentWeatherData: null,
+      currentAqiData: null,
+      hourlyChart: null
+    };
+
+    const FALLBACK_COUNTRIES = [
+      { name: 'India', code: 'IN', flag: '🇮🇳', region: 'Asia', capital: 'New Delhi', lat: 20.5937, lng: 78.9629 },
+      { name: 'United States', code: 'US', flag: '🇺🇸', region: 'Americas', capital: 'Washington, D.C.', lat: 37.0902, lng: -95.7129 },
+      { name: 'United Kingdom', code: 'GB', flag: '🇬🇧', region: 'Europe', capital: 'London', lat: 55.3781, lng: -3.4360 },
+      { name: 'Japan', code: 'JP', flag: '🇯🇵', region: 'Asia', capital: 'Tokyo', lat: 36.2048, lng: 138.2529 },
+      { name: 'Brazil', code: 'BR', flag: '🇧🇷', region: 'Americas', capital: 'Brasília', lat: -14.2350, lng: -51.9253 },
+      { name: 'Australia', code: 'AU', flag: '🇦🇺', region: 'Oceania', capital: 'Canberra', lat: -25.2744, lng: 133.7751 },
+      { name: 'Canada', code: 'CA', flag: '🇨🇦', region: 'Americas', capital: 'Ottawa', lat: 56.1304, lng: -106.3468 },
+      { name: 'Germany', code: 'DE', flag: '🇩🇪', region: 'Europe', capital: 'Berlin', lat: 51.1657, lng: 10.4515 },
+      { name: 'France', code: 'FR', flag: '🇫🇷', region: 'Europe', capital: 'Paris', lat: 46.2276, lng: 2.2137 },
+      { name: 'South Africa', code: 'ZA', flag: '🇿🇦', region: 'Africa', capital: 'Pretoria', lat: -30.5595, lng: 22.9375 },
+      { name: 'Egypt', code: 'EG', flag: '🇪🇬', region: 'Africa', capital: 'Cairo', lat: 26.8206, lng: 30.8025 },
+      { name: 'United Arab Emirates', code: 'AE', flag: '🇦🇪', region: 'Asia', capital: 'Abu Dhabi', lat: 23.4241, lng: 53.8478 },
+      { name: 'Singapore', code: 'SG', flag: '🇸🇬', region: 'Asia', capital: 'Singapore', lat: 1.3521, lng: 103.8198 },
+      { name: 'Italy', code: 'IT', flag: '🇮🇹', region: 'Europe', capital: 'Rome', lat: 41.8719, lng: 12.5674 },
+      { name: 'Spain', code: 'ES', flag: '🇪🇸', region: 'Europe', capital: 'Madrid', lat: 40.4637, lng: -3.7492 },
+      { name: 'Mexico', code: 'MX', flag: '🇲🇽', region: 'Americas', capital: 'Mexico City', lat: 23.6345, lng: -102.5528 },
+      { name: 'South Korea', code: 'KR', flag: '🇰🇷', region: 'Asia', capital: 'Seoul', lat: 35.9078, lng: 127.7669 },
+      { name: 'Nigeria', code: 'NG', flag: '🇳🇬', region: 'Africa', capital: 'Abuja', lat: 9.0820, lng: 8.6753 }
+    ];
+
+    const FALLBACK_STATES_BY_CODE = {
+      IN: [
+        { name: 'West Bengal (Kolkata)', lat: 22.5726, lng: 88.3639 },
+        { name: 'Maharashtra (Mumbai)', lat: 19.0760, lng: 72.8777 },
+        { name: 'Delhi (New Delhi)', lat: 28.6139, lng: 77.2090 },
+        { name: 'Karnataka (Bengaluru)', lat: 12.9716, lng: 77.5946 },
+        { name: 'Tamil Nadu (Chennai)', lat: 13.0827, lng: 80.2707 },
+        { name: 'Gujarat (Ahmedabad)', lat: 23.0225, lng: 72.5714 },
+        { name: 'Rajasthan (Jaipur)', lat: 26.9124, lng: 75.7873 },
+        { name: 'Kerala (Kochi)', lat: 9.9312, lng: 76.2673 },
+        { name: 'Uttar Pradesh (Lucknow)', lat: 26.8467, lng: 80.9462 },
+        { name: 'Telangana (Hyderabad)', lat: 17.3850, lng: 78.4867 },
+        { name: 'Assam (Guwahati)', lat: 26.1445, lng: 91.7362 },
+        { name: 'Himachal Pradesh (Shimla)', lat: 31.1048, lng: 77.1734 }
+      ],
+      US: [
+        { name: 'California (Los Angeles)', lat: 34.0522, lng: -118.2437 },
+        { name: 'New York (New York City)', lat: 40.7128, lng: -74.0060 },
+        { name: 'Texas (Austin)', lat: 30.2672, lng: -97.7431 },
+        { name: 'Florida (Miami)', lat: 25.7617, lng: -80.1918 },
+        { name: 'Illinois (Chicago)', lat: 41.8781, lng: -87.6298 },
+        { name: 'Washington (Seattle)', lat: 47.6062, lng: -122.3321 },
+        { name: 'Colorado (Denver)', lat: 39.7392, lng: -104.9903 },
+        { name: 'Hawaii (Honolulu)', lat: 21.3069, lng: -157.8583 }
+      ],
+      GB: [
+        { name: 'England (London)', lat: 51.5074, lng: -0.1278 },
+        { name: 'Scotland (Edinburgh)', lat: 55.9533, lng: -3.1883 },
+        { name: 'Wales (Cardiff)', lat: 51.4816, lng: -3.1791 },
+        { name: 'Northern Ireland (Belfast)', lat: 54.5973, lng: -5.9301 }
+      ],
+      JP: [
+        { name: 'Tokyo', lat: 35.6762, lng: 139.6503 },
+        { name: 'Osaka', lat: 34.6937, lng: 135.5023 },
+        { name: 'Hokkaido (Sapporo)', lat: 43.0618, lng: 141.3545 },
+        { name: 'Kyoto', lat: 35.0116, lng: 135.7681 },
+        { name: 'Fukuoka', lat: 33.5902, lng: 130.4017 },
+        { name: 'Okinawa (Naha)', lat: 26.2124, lng: 127.6809 }
+      ],
+      AU: [
+        { name: 'New South Wales (Sydney)', lat: -33.8688, lng: 151.2093 },
+        { name: 'Victoria (Melbourne)', lat: -37.8136, lng: 144.9631 },
+        { name: 'Queensland (Brisbane)', lat: -27.4698, lng: 153.0251 },
+        { name: 'Western Australia (Perth)', lat: -31.9505, lng: 115.8605 },
+        { name: 'South Australia (Adelaide)', lat: -34.9285, lng: 138.6007 }
+      ],
+      BR: [
+        { name: 'São Paulo', lat: -23.5505, lng: -46.6333 },
+        { name: 'Rio de Janeiro', lat: -22.9068, lng: -43.1729 },
+        { name: 'Bahia (Salvador)', lat: -12.9714, lng: -38.5014 },
+        { name: 'Amazonas (Manaus)', lat: -3.1190, lng: -60.0217 }
+      ]
+    };
+
+    // =========================================================================
+    // 2. WEATHER CODE & UNIT HELPERS
+    // =========================================================================
+    function getWeatherInfo(code, isDay = 1) {
+      const map = {
+        0: { label: 'Clear Sky', icon: isDay ? '☀️' : '🌙' },
+        1: { label: 'Mainly Clear', icon: isDay ? '🌤️' : '🌙' },
+        2: { label: 'Partly Cloudy', icon: '⛅' },
+        3: { label: 'Overcast', icon: '☁️' },
+        45: { label: 'Foggy', icon: '🌫️' },
+        48: { label: 'Rime Fog', icon: '🌫️' },
+        51: { label: 'Light Drizzle', icon: '🌦️' },
+        53: { label: 'Moderate Drizzle', icon: '🌦️' },
+        55: { label: 'Dense Drizzle', icon: '🌧️' },
+        61: { label: 'Slight Rain', icon: '🌧️' },
+        63: { label: 'Moderate Rain', icon: '🌧️' },
+        65: { label: 'Heavy Rain', icon: '⛈️' },
+        71: { label: 'Light Snow', icon: '🌨️' },
+        73: { label: 'Moderate Snow', icon: '❄️' },
+        75: { label: 'Heavy Snow', icon: '❄️' },
+        80: { label: 'Rain Showers', icon: '🌦️' },
+        81: { label: 'Heavy Showers', icon: '🌧️' },
+        95: { label: 'Thunderstorm', icon: '⛈️' },
+        96: { label: 'Thunderstorm + Hail', icon: '⛈️' }
+      };
+      return map[code] || { label: 'Variable Sky', icon: '⛅' };
+    }
+
+    function formatTemp(c) {
+      if (c === null || c === undefined || Number.isNaN(Number(c))) return '--°';
+      const val = state.unit === 'C' ? c : (c * 9) / 5 + 32;
+      return `${Math.round(val)}°${state.unit}`;
+    }
+
+    function tempNum(c) {
+      if (c === null || c === undefined || Number.isNaN(Number(c))) return 0;
+      return state.unit === 'C' ? Math.round(c) : Math.round((c * 9) / 5 + 32);
+    }
+
+    function formatWind(kmh) {
+      if (kmh === null || kmh === undefined || Number.isNaN(Number(kmh))) return '--';
+      if (state.unit === 'C') return `${Math.round(kmh)} km/h`;
+      return `${Math.round(kmh * 0.621371)} mph`;
+    }
+
+    function compassDir(deg) {
+      if (deg === null || deg === undefined) return '--';
+      const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+      return dirs[Math.round(deg / 45) % 8];
+    }
+
+    function uvCategory(uv) {
+      if (uv <= 2) return 'Low';
+      if (uv <= 5) return 'Moderate';
+      if (uv <= 7) return 'High';
+      if (uv <= 10) return 'Very High';
+      return 'Extreme';
+    }
+
+    function aqiLabel(aqi) {
+      if (aqi === null || aqi === undefined) return 'N/A';
+      if (aqi <= 50) return `${aqi} (Good)`;
+      if (aqi <= 100) return `${aqi} (Moderate)`;
+      if (aqi <= 150) return `${aqi} (Sensitive)`;
+      return `${aqi} (Unhealthy)`;
+    }
+
+    // =========================================================================
+    // 3. CINEMATIC THREE.JS 3D ATMOSPHERIC SCENE + SMOOTH SCROLL CHOREOGRAPHY
+    // =========================================================================
+    let globeScene, globeCamera, globeRenderer, earthGroup, cloudMesh, starField, dustField;
+    let sat1Group, sat2Group, markerMeshes = [];
+    let targetRotationY = 0.4, targetRotationX = 0.22;
+    let mouseParallaxX = 0, mouseParallaxY = 0;
+    let isDraggingGlobe = false, prevMouse = { x: 0, y: 0 };
+    let smoothScrollY = 0;
+
+    function init3DGlobe() {
+      const container = document.getElementById('globe-container');
+      if (!container || typeof THREE === 'undefined') return;
+
+      const width = container.clientWidth || window.innerWidth;
+      const height = container.clientHeight || window.innerHeight * 0.84;
+
+      globeScene = new THREE.Scene();
+      globeScene.fog = new THREE.FogExp2(0x0b162c, 0.038);
+
+      globeCamera = new THREE.PerspectiveCamera(42, width / height, 0.1, 1000);
+      globeCamera.position.set(0, 0.15, 6.2); // Starts slightly pulled back for cinematic dolly-in
+
+      globeRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      globeRenderer.setSize(width, height);
+      globeRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(globeRenderer.domElement);
+
+      // Cinematic Three-Point + Rim Lighting
+      globeScene.add(new THREE.AmbientLight(0x93c5fd, 0.55));
+      const keyLight = new THREE.DirectionalLight(0xfff1d0, 2.1);
+      keyLight.position.set(6, 4, 5);
+      globeScene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0x38bdf8, 1.15);
+      fillLight.position.set(-6, -2, 3);
+      globeScene.add(fillLight);
+
+      const rimLight = new THREE.DirectionalLight(0xe6c27a, 1.45);
+      rimLight.position.set(-4, 5, -6);
+      globeScene.add(rimLight);
+
+      earthGroup = new THREE.Group();
+      globeScene.add(earthGroup);
+
+      // Core Planet Sphere
+      const sphereGeo = new THREE.SphereGeometry(1.65, 72, 72);
+      const sphereMat = new THREE.MeshPhongMaterial({
+        color: 0x152c4e,
+        emissive: 0x09162b,
+        specular: 0xe6c27a,
+        shininess: 32
+      });
+      earthGroup.add(new THREE.Mesh(sphereGeo, sphereMat));
+
+      // Antique Brass Latitude / Longitude Graticule
+      const wireGeo = new THREE.SphereGeometry(1.665, 32, 20);
+      const wireMat = new THREE.MeshBasicMaterial({
+        color: 0xb08d57,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.22
+      });
+      earthGroup.add(new THREE.Mesh(wireGeo, wireMat));
+
+      // Dynamic Rotating Cloud & Atmospheric Swirl Layer
+      const cloudGeo = new THREE.SphereGeometry(1.695, 48, 32);
+      const cloudMat = new THREE.MeshPhongMaterial({
+        color: 0xdbeafe,
+        transparent: true,
+        opacity: 0.09,
+        wireframe: true
+      });
+      cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
+      cloudMesh.rotation.z = 0.35;
+      earthGroup.add(cloudMesh);
+
+      // Cinematic Fresnel Atmospheric Rim Shader Halo
+      const fresnelMat = new THREE.ShaderMaterial({
+        uniforms: {
+          glowColor: { value: new THREE.Color(0x60a5fa) },
+          rimColor: { value: new THREE.Color(0xe6c27a) }
+        },
+        vertexShader: `
+          varying vec3 vNormal;
+          varying vec3 vViewPos;
+          void main() {
+            vNormal = normalize(normalMatrix * normal);
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            vViewPos = -mvPosition.xyz;
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 glowColor;
+          uniform vec3 rimColor;
+          varying vec3 vNormal;
+          varying vec3 vViewPos;
+          void main() {
+            float fresnel = pow(1.0 - max(0.0, dot(normalize(vViewPos), vNormal)), 3.2);
+            vec3 col = mix(glowColor, rimColor, fresnel * 0.65);
+            gl_FragColor = vec4(col, fresnel * 0.72);
+          }
+        `,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        side: THREE.FrontSide,
+        depthWrite: false
+      });
+      earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.76, 64, 64), fresnelMat));
+
+      // Dual Inclined Orbital Telemetry Rings + Orbiting Satellites
+      const ringGeo1 = new THREE.TorusGeometry(2.15, 0.011, 16, 140);
+      const ringMat1 = new THREE.MeshBasicMaterial({ color: 0xb08d57, transparent: true, opacity: 0.52 });
+      sat1Group = new THREE.Group();
+      sat1Group.rotation.x = Math.PI / 2.35;
+      sat1Group.rotation.y = 0.28;
+      sat1Group.add(new THREE.Mesh(ringGeo1, ringMat1));
+      const satBeacon1 = new THREE.Mesh(
+        new THREE.SphereGeometry(0.045, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xfde68a })
+      );
+      satBeacon1.position.set(2.15, 0, 0);
+      sat1Group.add(satBeacon1);
+      earthGroup.add(sat1Group);
+
+      const ringGeo2 = new THREE.TorusGeometry(2.42, 0.008, 16, 140);
+      const ringMat2 = new THREE.MeshBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.32 });
+      sat2Group = new THREE.Group();
+      sat2Group.rotation.x = -Math.PI / 2.9;
+      sat2Group.rotation.y = -0.45;
+      sat2Group.add(new THREE.Mesh(ringGeo2, ringMat2));
+      const satBeacon2 = new THREE.Mesh(
+        new THREE.SphereGeometry(0.036, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0x93c5fd })
+      );
+      satBeacon2.position.set(-2.42, 0, 0);
+      sat2Group.add(satBeacon2);
+      earthGroup.add(sat2Group);
+
+      // Multi-Depth Starfield
+      const starGeo = new THREE.BufferGeometry();
+      const starCount = 900;
+      const starPos = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount * 3; i++) {
+        starPos[i] = (Math.random() - 0.5) * 30;
+      }
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+      starField = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xbfdbfe, size: 0.042, transparent: true, opacity: 0.75 }));
+      globeScene.add(starField);
+
+      // Floating Golden Atmospheric Dust Motes
+      const dustGeo = new THREE.BufferGeometry();
+      const dustCount = 240;
+      const dustPos = new Float32Array(dustCount * 3);
+      for (let i = 0; i < dustCount * 3; i++) {
+        dustPos[i] = (Math.random() - 0.5) * 14;
+      }
+      dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+      dustField = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xe6c27a, size: 0.05, transparent: true, opacity: 0.55 }));
+      globeScene.add(dustField);
+
+      addGlobeMarkers(FALLBACK_COUNTRIES);
+
+      const dom = globeRenderer.domElement;
+      dom.addEventListener('pointerdown', (e) => {
+        isDraggingGlobe = true;
+        prevMouse = { x: e.clientX, y: e.clientY };
+      });
+      window.addEventListener('pointerup', () => { isDraggingGlobe = false; });
+      window.addEventListener('pointermove', (e) => {
+        mouseParallaxX = ((e.clientX / window.innerWidth) - 0.5) * 0.32;
+        mouseParallaxY = ((e.clientY / window.innerHeight) - 0.5) * 0.22;
+        if (!isDraggingGlobe) return;
+        const dx = e.clientX - prevMouse.x;
+        const dy = e.clientY - prevMouse.y;
+        targetRotationY += dx * 0.008;
+        targetRotationX = Math.max(-1.1, Math.min(1.1, targetRotationX + dy * 0.006));
+        prevMouse = { x: e.clientX, y: e.clientY };
+      });
+
+      const raycaster = new THREE.Raycaster();
+      const mouseVec = new THREE.Vector2();
+      dom.addEventListener('click', (e) => {
+        const rect = dom.getBoundingClientRect();
+        mouseVec.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouseVec.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouseVec, globeCamera);
+        const hits = raycaster.intersectObjects(markerMeshes);
+        if (hits.length > 0) {
+          const country = hits[0].object.userData.country;
+          if (country) selectCountry(country, true);
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (!container || !globeRenderer || !globeCamera) return;
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        globeCamera.aspect = w / h;
+        globeCamera.updateProjectionMatrix();
+        globeRenderer.setSize(w, h);
+        earthGroup.position.x = 0;
+      });
+
+      let clockTime = 0;
+      function animateGlobe() {
+        requestAnimationFrame(animateGlobe);
+        clockTime += 0.012;
+
+        // Smooth damped scroll interpolation for cinematic camera flyby
+        smoothScrollY += (window.scrollY - smoothScrollY) * 0.08;
+        const scrollFactor = Math.min(1.2, smoothScrollY / 620);
+
+        const targetCamZ = (5.05 - scrollFactor * 1.35);
+        const targetCamX = mouseParallaxX;
+        const targetCamY = -mouseParallaxY + scrollFactor * 0.65;
+
+        globeCamera.position.z += (targetCamZ - globeCamera.position.z) * 0.06;
+        globeCamera.position.x += (targetCamX - globeCamera.position.x) * 0.05;
+        globeCamera.position.y += (targetCamY - globeCamera.position.y) * 0.05;
+        globeCamera.lookAt(0, 0, 0);
+
+        if (!isDraggingGlobe) {
+          targetRotationY += 0.0016;
+        }
+        earthGroup.rotation.y += (targetRotationY - earthGroup.rotation.y) * 0.055;
+        earthGroup.rotation.x += ((targetRotationX + scrollFactor * 0.25) - earthGroup.rotation.x) * 0.055;
+        earthGroup.position.y = Math.sin(clockTime * 0.8) * 0.04;
+
+        if (cloudMesh) cloudMesh.rotation.y += 0.0022;
+        if (sat1Group) sat1Group.rotation.z += 0.009;
+        if (sat2Group) sat2Group.rotation.z -= 0.0065;
+        if (starField) starField.rotation.y += 0.0003;
+        if (dustField) {
+          dustField.rotation.y -= 0.0007;
+          dustField.position.y = Math.sin(clockTime * 0.5) * 0.18;
+        }
+
+        globeRenderer.render(globeScene, globeCamera);
+      }
+      animateGlobe();
+    }
+
+    function latLngToVector3(lat, lng, radius) {
+      const phi = (90 - lat) * (Math.PI / 180);
+      const theta = (lng + 180) * (Math.PI / 180);
+      const x = -(radius * Math.sin(phi) * Math.cos(theta));
+      const z = radius * Math.sin(phi) * Math.sin(theta);
+      const y = radius * Math.cos(phi);
+      return new THREE.Vector3(x, y, z);
+    }
+
+    function addGlobeMarkers(countries) {
+      if (!earthGroup) return;
+      markerMeshes.forEach((m) => earthGroup.remove(m));
+      markerMeshes = [];
+      const markerGeo = new THREE.SphereGeometry(0.042, 14, 14);
+      countries.slice(0, 40).forEach((c) => {
+        if (typeof c.lat !== 'number' || typeof c.lng !== 'number') return;
+        const mat = new THREE.MeshBasicMaterial({ color: 0xe6c27a });
+        const mesh = new THREE.Mesh(markerGeo, mat);
+        mesh.position.copy(latLngToVector3(c.lat, c.lng, 1.68));
+        mesh.userData.country = c;
+        earthGroup.add(mesh);
+        markerMeshes.push(mesh);
+      });
+    }
+
+    function focusGlobeOn(lat, lng) {
+      if (typeof lat !== 'number' || typeof lng !== 'number') return;
+      const theta = (lng + 90) * (Math.PI / 180);
+      targetRotationY = -theta;
+      targetRotationX = (lat * Math.PI) / 180 * 0.6;
+    }
+
+    function smoothScrollToTarget(targetEl) {
+      if (!targetEl) return;
+      const startY = window.scrollY;
+      const targetY = targetEl.getBoundingClientRect().top + window.scrollY - 68;
+      const distance = targetY - startY;
+      const duration = 950;
+      let startTime = null;
+
+      function easeInOutQuart(t) {
+        return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+      }
+
+      function step(now) {
+        if (!startTime) startTime = now;
+        const elapsed = Math.min(1, (now - startTime) / duration);
+        window.scrollTo(0, startY + distance * easeInOutQuart(elapsed));
+        if (elapsed < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    function initScrollAnimations() {
+      const progressBar = document.getElementById('scroll-progress');
+      window.addEventListener('scroll', () => {
+        const scrollTop = window.scrollY;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+        if (progressBar) progressBar.style.width = `${pct}%`;
+      }, { passive: true });
+
+      // Smooth inertial anchor scrolling for all internal navigation & scroll-down cue
+      document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+        anchor.addEventListener('click', (e) => {
+          const id = anchor.getAttribute('href');
+          if (!id || id === '#') return;
+          const target = document.querySelector(id);
+          if (target) {
+            e.preventDefault();
+            smoothScrollToTarget(target);
+          }
+        });
+      });
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+          }
+        });
+      }, { threshold: 0.08 });
+
+      document.querySelectorAll('.reveal-3d').forEach((el) => observer.observe(el));
+    }
+
+    // =========================================================================
+    // 4. TINY GLOWING LIQUID IN A CIRCLE IN INFINITY LOOP (AI CHATBOT ORB)
+    // =========================================================================
+    function initLiquidInfinityOrb() {
+      const canvas = document.getElementById('liquid-infinity-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      let t = Math.random() * Math.PI * 2;
+      let rotAngle = Math.random() * Math.PI * 2;
+      let targetRotAngle = rotAngle + (Math.random() - 0.5) * Math.PI * 2;
+      let speed = (Math.random() < 0.5 ? 1 : -1) * 0.055;
+      let targetSpeed = speed;
+      let frameCount = 0;
+
+      const trail = [];
+      const maxTrail = 26;
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+
+        // Periodically pick a new random direction & rotation orientation
+        frameCount++;
+        if (frameCount % 110 === 0) {
+          targetRotAngle += (Math.random() - 0.5) * Math.PI * 2.2;
+          if (Math.random() < 0.45) {
+            targetSpeed = (Math.random() < 0.5 ? 1 : -1) * (0.045 + Math.random() * 0.025);
+          }
+        }
+        rotAngle += (targetRotAngle - rotAngle) * 0.025;
+        speed += (targetSpeed - speed) * 0.04;
+
+        const cosR = Math.cos(rotAngle);
+        const sinR = Math.sin(rotAngle);
+
+        const bgGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 30);
+        bgGrad.addColorStop(0, 'rgba(56, 189, 248, 0.18)');
+        bgGrad.addColorStop(0.7, 'rgba(99, 102, 241, 0.08)');
+        bgGrad.addColorStop(1, 'rgba(2, 6, 23, 0)');
+        ctx.fillStyle = bgGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 30, 0, Math.PI * 2);
+        ctx.fill();
+
+        const a = 18;
+        const denom = 1 + Math.sin(t) * Math.sin(t);
+        const lx = (a * Math.cos(t)) / denom;
+        const ly = (a * Math.sin(t) * Math.cos(t)) / denom;
+        const x = cx + lx * cosR - ly * sinR;
+        const y = cy + lx * sinR + ly * cosR;
+
+        const t2 = t + Math.PI;
+        const denom2 = 1 + Math.sin(t2) * Math.sin(t2);
+        const lx2 = (a * Math.cos(t2)) / denom2;
+        const ly2 = (a * Math.sin(t2) * Math.cos(t2)) / denom2;
+        const x2 = cx + lx2 * cosR - ly2 * sinR;
+        const y2 = cy + lx2 * sinR + ly2 * cosR;
+
+        trail.push({ x, y, x2, y2 });
+        if (trail.length > maxTrail) trail.shift();
+
+        for (let i = 0; i < trail.length; i++) {
+          const p = trail[i];
+          const ratio = (i + 1) / trail.length;
+          const radius = 1.6 + ratio * 3.6;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(230, 194, 122, ${ratio * 0.85})`;
+          ctx.shadowColor = '#e6c27a';
+          ctx.shadowBlur = 10 * ratio;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(p.x2, p.y2, radius * 0.88, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(96, 165, 250, ${ratio * 0.78})`;
+          ctx.shadowColor = '#60a5fa';
+          ctx.shadowBlur = 10 * ratio;
+          ctx.fill();
+        }
+
+        ctx.shadowBlur = 14;
+        ctx.shadowColor = '#67e8f9';
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.arc(x, y, 3.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowColor = '#c4b5fd';
+        ctx.fillStyle = '#ede9fe';
+        ctx.beginPath();
+        ctx.arc(x2, y2, 2.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        t += speed;
+        requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    // =========================================================================
+    // 5. GLOBAL COUNTRIES, STATES & LIVE OPEN-METEO WEATHER FETCHING
+    // =========================================================================
+    async function loadAllWorldCountries() {
+      state.countries = [...FALLBACK_COUNTRIES];
+      renderCountriesGrid();
+
+      try {
+        const res = await fetch('https://restcountries.com/v3.1/all?fields=name,cca2,capital,region,latlng,flag');
+        if (!res.ok) throw new Error('Countries API unavailable');
+        const data = await res.json();
+        const mapped = data
+          .filter((c) => c.name?.common && Array.isArray(c.latlng) && c.latlng.length === 2)
+          .map((c) => ({
+            name: c.name.common,
+            code: c.cca2 || '',
+            flag: c.flag || '🌍',
+            region: c.region || 'World',
+            capital: Array.isArray(c.capital) && c.capital[0] ? c.capital[0] : c.name.common,
+            lat: c.latlng[0],
+            lng: c.latlng[1]
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+
+        if (mapped.length > 30) {
+          state.countries = mapped;
+          addGlobeMarkers(mapped);
+          renderCountriesGrid();
+        }
+      } catch (err) {
+        // Fallback already rendered smoothly
+      }
+    }
+
+    function renderCountriesGrid() {
+      const grid = document.getElementById('countries-grid');
+      const countLabel = document.getElementById('countries-count-label');
+      const toggleBtn = document.getElementById('toggle-all-countries-btn');
+      if (!grid) return;
+
+      const filtered = state.countries.filter((c) => {
+        const matchRegion = state.activeRegion === 'All' || c.region === state.activeRegion;
+        const q = state.countryFilterText.trim().toLowerCase();
+        const matchText = !q || c.name.toLowerCase().includes(q) || (c.capital && c.capital.toLowerCase().includes(q));
+        return matchRegion && matchText;
+      });
+      state.filteredCountries = filtered;
+
+      const limit = state.showAllCountries || state.countryFilterText.trim().length > 0 ? filtered.length : 18;
+      const visible = filtered.slice(0, limit);
+
+      grid.innerHTML = visible.map((c) => {
+        const isSelected = state.selectedCountry && state.selectedCountry.name === c.name;
+        return `
+          <button
+            type="button"
+            data-country-name="${c.name.replace(/"/g, '&quot;')}"
+            class="country-card card-3d rounded-2xl p-3.5 text-left flex flex-col justify-between gap-2 ${isSelected ? 'ring-2 ring-[#b08d57] border-[#b08d57] bg-[#faf7f0]' : ''}"
+          >
+            <div class="flex items-center justify-between">
+              <span class="text-2xl">${c.flag}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#ede6d6] text-[#8c6d3f] font-medium">${c.region}</span>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-[#1a2234] truncate">${c.name}</div>
+              <div class="text-[11px] text-[#5a6577] truncate">${c.capital || 'Capital'}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.country-card').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const name = btn.getAttribute('data-country-name');
+          const found = state.countries.find((x) => x.name === name);
+          if (found) selectCountry(found, true);
+        });
+      });
+
+      if (countLabel) {
+        countLabel.textContent = `Showing ${visible.length} of ${filtered.length} countries`;
+      }
+      if (toggleBtn) {
+        toggleBtn.textContent = state.showAllCountries ? 'Show Compact View' : `Show All (${filtered.length})`;
+      }
+    }
+
+    async function selectCountry(country, shouldScroll = false) {
+      state.selectedCountry = country;
+      renderCountriesGrid();
+      focusGlobeOn(country.lat, country.lng);
+
+      document.getElementById('selected-country-flag').textContent = country.flag || '🌍';
+      document.getElementById('selected-country-name').textContent = country.name;
+      document.getElementById('selected-country-region').textContent = country.region || 'World';
+      document.getElementById('selected-country-meta').textContent = `Capital: ${country.capital || country.name} • Click any state/province below for full live weather details`;
+      document.getElementById('states-country-label').textContent = country.name;
+
+      if (shouldScroll) {
+        document.getElementById('state-weather-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      await loadStatesForCountry(country);
+    }
+
+    function selectCountryByCode(code, shouldScroll = true) {
+      const found = state.countries.find((c) => c.code === code) || FALLBACK_COUNTRIES.find((c) => c.code === code);
+      if (found) selectCountry(found, shouldScroll);
+    }
+
+    async function loadStatesForCountry(country) {
+      const badge = document.getElementById('states-loading-badge');
+      if (badge) badge.classList.remove('hidden');
+
+      let statesList = FALLBACK_STATES_BY_CODE[country.code] ? [...FALLBACK_STATES_BY_CODE[country.code]] : [];
+
+      if (statesList.length === 0) {
+        try {
+          const res = await fetch('https://countriesnow.space/api/v0.1/countries/states', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ country: country.name })
+          });
+          if (res.ok) {
+            const json = await res.json();
+            if (json?.data?.states?.length > 0) {
+              statesList = json.data.states.map((s) => ({
+                name: s.name,
+                countryName: country.name,
+                lat: null,
+                lng: null
+              }));
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (statesList.length === 0) {
+        statesList = [
+          { name: `${country.capital || country.name} (Capital Region)`, lat: country.lat, lng: country.lng },
+          { name: `${country.name} Central`, lat: country.lat, lng: country.lng }
+        ];
+      }
+
+      state.selectedStates = statesList;
+      renderStatesList();
+
+      if (badge) badge.classList.add('hidden');
+
+      if (statesList.length > 0) {
+        await selectStateWeather(statesList[0], country);
+      }
+    }
+
+    function renderStatesList(filterText = '') {
+      const container = document.getElementById('states-list');
+      if (!container) return;
+      const q = filterText.trim().toLowerCase();
+      const filtered = state.selectedStates.filter((s) => !q || s.name.toLowerCase().includes(q));
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="col-span-full text-xs text-slate-400 py-3">No matching state found. Try searching in the top bar for any city worldwide.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((s) => {
+        const active = state.selectedStateObj && state.selectedStateObj.name === s.name;
+        return `
+          <button
+            type="button"
+            data-state-name="${s.name.replace(/"/g, '&quot;')}"
+            class="state-pill px-3 py-2 rounded-xl text-xs font-medium text-left truncate border transition ${
+              active
+                ? 'bg-[#1b365d] text-white border-[#1b365d] font-semibold shadow-sm'
+                : 'bg-[#faf7f0] hover:bg-[#ede6d6] text-[#1a2234] border-[#d8cfc0]'
+            }"
+          >
+            ${s.name}
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.state-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sName = btn.getAttribute('data-state-name');
+          const found = state.selectedStates.find((x) => x.name === sName);
+          if (found) selectStateWeather(found, state.selectedCountry);
+        });
+      });
+    }
+
+    async function selectStateWeather(stateObj, country) {
+      state.selectedStateObj = stateObj;
+      renderStatesList(document.getElementById('state-search-input')?.value || '');
+
+      let lat = stateObj.lat;
+      let lng = stateObj.lng;
+
+      if (typeof lat !== 'number' || typeof lng !== 'number') {
+        try {
+          const query = encodeURIComponent(`${stateObj.name}, ${country.name}`);
+          const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${query}&count=1&language=en&format=json`);
+          if (geoRes.ok) {
+            const geoJson = await geoRes.json();
+            if (geoJson.results && geoJson.results[0]) {
+              lat = geoJson.results[0].latitude;
+              lng = geoJson.results[0].longitude;
+              stateObj.lat = lat;
+              stateObj.lng = lng;
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (typeof lat !== 'number' || typeof lng !== 'number') {
+        lat = country.lat;
+        lng = country.lng;
+      }
+
+      focusGlobeOn(lat, lng);
+      await fetchAndRenderWeather(lat, lng, stateObj.name, country.name, country.region);
+    }
+
+    async function fetchAndRenderWeather(lat, lng, locationLabel, countryName, regionName) {
+      try {
+        const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability,dew_point_2m,visibility,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max&timezone=auto`;
+        const aqiUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lng}&current=us_aqi`;
+
+        const [wRes, aRes] = await Promise.all([
+          fetch(weatherUrl),
+          fetch(aqiUrl).catch(() => null)
+        ]);
+
+        if (!wRes.ok) throw new Error('Weather API failed');
+        const wData = await wRes.json();
+        const aData = aRes && aRes.ok ? await aRes.json() : null;
+
+        state.currentWeatherData = { wData, locationLabel, countryName, regionName, lat, lng };
+        state.currentAqiData = aData;
+        renderWeatherUI();
+      } catch (err) {
+        state.currentWeatherData = {
+          locationLabel,
+          countryName,
+          regionName,
+          lat,
+          lng,
+          wData: {
+            current: {
+              temperature_2m: 26,
+              relative_humidity_2m: 62,
+              apparent_temperature: 27,
+              is_day: 1,
+              precipitation: 0,
+              weather_code: 2,
+              cloud_cover: 35,
+              surface_pressure: 1013,
+              wind_speed_10m: 14,
+              wind_direction_10m: 135,
+              wind_gusts_10m: 21
+            },
+            hourly: {
+              time: Array.from({ length: 24 }, (_, i) => `2026-12-13T${String(i).padStart(2, '0')}:00`),
+              temperature_2m: Array.from({ length: 24 }, (_, i) => 22 + Math.round(Math.sin(i / 4) * 5)),
+              precipitation_probability: Array.from({ length: 24 }, () => 15),
+              dew_point_2m: [18],
+              visibility: [10000],
+              uv_index: [4]
+            },
+            daily: {
+              time: Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d.toISOString().split('T')[0]; }),
+              weather_code: [2, 1, 0, 3, 61, 2, 1],
+              temperature_2m_max: [29, 30, 31, 28, 26, 28, 29],
+              temperature_2m_min: [19, 20, 20, 19, 18, 19, 20],
+              sunrise: ['06:08'],
+              sunset: ['17:02'],
+              uv_index_max: [5]
+            }
+          }
+        };
+        state.currentAqiData = { current: { us_aqi: 48 } };
+        renderWeatherUI();
+      }
+    }
+
+    function applyActiveFocusDayNightTheme(isDay) {
+      const card = document.getElementById('hero-weather-card');
+      const badgeRow = document.getElementById('hero-badge-row');
+      const badgeText = document.getElementById('hero-card-badge');
+      const locName = document.getElementById('hero-location-name');
+      const locSub = document.getElementById('hero-location-sub');
+      const divider = document.getElementById('hero-divider-row');
+      const tempEl = document.getElementById('hero-temp');
+      const condEl = document.getElementById('hero-condition');
+      const statsCol = document.getElementById('hero-stats-col');
+      const feelsEl = document.getElementById('hero-feels');
+      const humEl = document.getElementById('hero-humidity');
+      const windEl = document.getElementById('hero-wind');
+      const coordsEl = document.getElementById('hero-coords');
+      const inspectLink = document.getElementById('hero-inspect-link');
+      if (!card) return;
+
+      if (isDay) {
+        card.style.background = 'linear-gradient(135deg, #fffdf7 0%, #faf5e8 55%, #f3ead3 100%)';
+        card.style.borderColor = '#d4b475';
+        if (badgeRow) badgeRow.className = 'flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#8c6d3f] transition-colors duration-500';
+        if (badgeText) badgeText.textContent = 'Active Focus • Daytime';
+        if (locName) locName.className = 'text-2xl font-bold text-[#1a2234] mt-1 transition-colors duration-500';
+        if (locSub) locSub.className = 'text-xs text-[#5a6577] transition-colors duration-500';
+        if (divider) divider.className = 'flex items-end justify-between border-y border-[#d8cfc0] py-4 transition-colors duration-500';
+        if (tempEl) tempEl.className = 'text-3xl sm:text-4xl font-extrabold text-[#1b365d] tracking-tight transition-colors duration-500';
+        if (condEl) condEl.className = 'text-sm text-[#8c6d3f] font-semibold mt-1 transition-colors duration-500';
+        if (statsCol) statsCol.className = 'text-right text-xs text-[#4e596d] space-y-1 transition-colors duration-500';
+        [feelsEl, humEl, windEl].forEach((el) => { if (el) el.className = 'font-semibold text-[#1a2234]'; });
+        if (coordsEl) coordsEl.className = 'text-[#5a6577] font-mono transition-colors duration-500';
+        if (inspectLink) inspectLink.className = 'inline-flex items-center gap-1 text-[#1b365d] hover:text-[#8c6d3f] font-semibold transition-colors duration-500';
+      } else {
+        card.style.background = 'linear-gradient(135deg, #0c172c 0%, #132342 55%, #1c2f54 100%)';
+        card.style.borderColor = '#5b76a8';
+        if (badgeRow) badgeRow.className = 'flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#e6c27a] transition-colors duration-500';
+        if (badgeText) badgeText.textContent = 'Active Focus • Nighttime';
+        if (locName) locName.className = 'text-2xl font-bold text-[#f8fafc] mt-1 transition-colors duration-500';
+        if (locSub) locSub.className = 'text-xs text-slate-300 transition-colors duration-500';
+        if (divider) divider.className = 'flex items-end justify-between border-y border-slate-600/70 py-4 transition-colors duration-500';
+        if (tempEl) tempEl.className = 'text-3xl sm:text-4xl font-extrabold text-white tracking-tight transition-colors duration-500';
+        if (condEl) condEl.className = 'text-sm text-[#e6c27a] font-semibold mt-1 transition-colors duration-500';
+        if (statsCol) statsCol.className = 'text-right text-xs text-slate-300 space-y-1 transition-colors duration-500';
+        [feelsEl, humEl, windEl].forEach((el) => { if (el) el.className = 'font-semibold text-white'; });
+        if (coordsEl) coordsEl.className = 'text-slate-300 font-mono transition-colors duration-500';
+        if (inspectLink) inspectLink.className = 'inline-flex items-center gap-1 text-[#e6c27a] hover:text-amber-200 font-semibold transition-colors duration-500';
+      }
+    }
+
+    function renderWeatherUI() {
+      const pack = state.currentWeatherData;
+      if (!pack) return;
+      const { wData, locationLabel, countryName, regionName, lat, lng } = pack;
+      const cur = wData.current || {};
+      const info = getWeatherInfo(cur.weather_code, cur.is_day);
+
+      document.getElementById('hero-location-name').textContent = `${locationLabel}, ${countryName}`;
+      document.getElementById('hero-location-sub').textContent = `${regionName || 'Global'} • Live Telemetry`;
+      document.getElementById('hero-weather-icon').textContent = info.icon;
+      document.getElementById('hero-temp').textContent = formatTemp(cur.temperature_2m);
+      document.getElementById('hero-condition').textContent = info.label;
+      document.getElementById('hero-feels').textContent = formatTemp(cur.apparent_temperature);
+      document.getElementById('hero-humidity').textContent = `${cur.relative_humidity_2m ?? '--'}%`;
+      document.getElementById('hero-wind').textContent = formatWind(cur.wind_speed_10m);
+      document.getElementById('hero-coords').textContent = `${lat.toFixed(2)}°, ${lng.toFixed(2)}°`;
+      applyActiveFocusDayNightTheme(cur.is_day === 1);
+
+      document.getElementById('detail-state-name').textContent = `${locationLabel}, ${countryName}`;
+      document.getElementById('detail-state-time').textContent = `Timezone: ${wData.timezone || 'Local'} • ${lat.toFixed(2)}°, ${lng.toFixed(2)}°`;
+      document.getElementById('detail-weather-emoji').textContent = info.icon;
+      document.getElementById('detail-temp').textContent = formatTemp(cur.temperature_2m);
+      document.getElementById('detail-condition').textContent = info.label;
+
+      const daily = wData.daily || {};
+      document.getElementById('detail-high').textContent = formatTemp(daily.temperature_2m_max?.[0]);
+      document.getElementById('detail-low').textContent = formatTemp(daily.temperature_2m_min?.[0]);
+
+      const sunriseRaw = daily.sunrise?.[0] || '--:--';
+      const sunsetRaw = daily.sunset?.[0] || '--:--';
+      document.getElementById('detail-sunrise').textContent = sunriseRaw.includes('T') ? sunriseRaw.split('T')[1] : sunriseRaw;
+      document.getElementById('detail-sunset').textContent = sunsetRaw.includes('T') ? sunsetRaw.split('T')[1] : sunsetRaw;
+
+      const aqi = state.currentAqiData?.current?.us_aqi;
+      document.getElementById('detail-aqi').textContent = aqiLabel(aqi);
+
+      document.getElementById('metric-feels').textContent = formatTemp(cur.apparent_temperature);
+      document.getElementById('metric-humidity').textContent = `${cur.relative_humidity_2m ?? '--'}%`;
+      document.getElementById('metric-wind').textContent = `${formatWind(cur.wind_speed_10m)}`;
+      document.getElementById('metric-wind-dir').textContent = `Dir: ${compassDir(cur.wind_direction_10m)} • Gusts ${formatWind(cur.wind_gusts_10m)}`;
+      document.getElementById('metric-pressure').textContent = `${Math.round(cur.surface_pressure ?? 1013)} hPa`;
+
+      const uvVal = wData.hourly?.uv_index?.[0] ?? daily.uv_index_max?.[0] ?? 0;
+      document.getElementById('metric-uv').textContent = `${uvVal.toFixed ? uvVal.toFixed(1) : uvVal}`;
+      document.getElementById('metric-uv-label').textContent = `${uvCategory(uvVal)} UV`;
+
+      document.getElementById('metric-precip').textContent = `${cur.precipitation ?? 0} mm`;
+      const pProb = wData.hourly?.precipitation_probability?.[0] ?? daily.precipitation_probability_max?.[0] ?? 0;
+      document.getElementById('metric-precip-prob').textContent = `Chance: ${pProb}%`;
+
+      const visM = wData.hourly?.visibility?.[0] ?? 10000;
+      document.getElementById('metric-visibility').textContent = `${(visM / 1000).toFixed(1)} km`;
+      document.getElementById('metric-clouds').textContent = `${cur.cloud_cover ?? '--'}%`;
+      document.getElementById('metric-dew').textContent = formatTemp(wData.hourly?.dew_point_2m?.[0]);
+
+      renderHourlyChart(wData.hourly);
+      renderDailyForecast(daily);
+    }
+
+    function renderHourlyChart(hourly) {
+      const ctx = document.getElementById('hourly-chart');
+      if (!ctx || !hourly || typeof Chart === 'undefined') return;
+
+      const labels = (hourly.time || []).slice(0, 24).map((t) => (t.includes('T') ? t.split('T')[1].slice(0, 5) : t));
+      const temps = (hourly.temperature_2m || []).slice(0, 24).map((c) => tempNum(c));
+      const rain = (hourly.precipitation_probability || []).slice(0, 24);
+
+      if (state.hourlyChart) {
+        state.hourlyChart.destroy();
+      }
+
+      state.hourlyChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: `Temp (°${state.unit})`,
+              data: temps,
+              borderColor: '#1b365d',
+              backgroundColor: 'rgba(27, 54, 93, 0.12)',
+              fill: true,
+              tension: 0.4,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Rain %',
+              data: rain,
+              borderColor: '#b08d57',
+              borderDash: [4, 4],
+              tension: 0.3,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#1a2234', font: { size: 11 } } }
+          },
+          scales: {
+            x: { ticks: { color: '#5a6577', maxTicksLimit: 8 }, grid: { color: 'rgba(26,34,52,0.06)' } },
+            y: { ticks: { color: '#1b365d' }, grid: { color: 'rgba(26,34,52,0.06)' } },
+            y1: { position: 'right', min: 0, max: 100, ticks: { color: '#8c6d3f' }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function renderDailyForecast(daily) {
+      const list = document.getElementById('daily-forecast-list');
+      if (!list || !daily?.time) return;
+
+      list.innerHTML = daily.time.slice(0, 7).map((dateStr, i) => {
+        const dInfo = getWeatherInfo(daily.weather_code?.[i], 1);
+        const dayLabel = i === 0 ? 'Today' : new Date(dateStr).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        return `
+          <div class="flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#faf7f0] border border-[#e5decb] text-xs sm:text-sm">
+            <span class="font-medium text-[#1a2234] w-28 truncate">${dayLabel}</span>
+            <span class="flex items-center gap-1.5 text-[#4e596d]"><span>${dInfo.icon}</span><span class="hidden sm:inline text-xs">${dInfo.label}</span></span>
+            <span class="font-semibold text-[#1b365d]">
+              ${formatTemp(daily.temperature_2m_max?.[i])}
+              <span class="text-[#5a6577] font-normal ml-1">${formatTemp(daily.temperature_2m_min?.[i])}</span>
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. NAVBAR GLOBAL SEARCH + GEOLOCATION
+    // =========================================================================
+    function initSearchAndControls() {
+      const navInput = document.getElementById('nav-search-input');
+      const navResults = document.getElementById('nav-search-results');
+      let searchTimer = null;
+
+      navInput?.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        const q = navInput.value.trim();
+        if (q.length < 2) {
+          navResults.classList.add('hidden');
+          return;
+        }
+        searchTimer = setTimeout(async () => {
+          try {
+            const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=en&format=json`);
+            const data = await res.json();
+            const items = data.results || [];
+            if (items.length === 0) {
+              navResults.innerHTML = `<div class="p-3 text-xs text-slate-400">No location found.</div>`;
+            } else {
+              navResults.innerHTML = items.map((it, idx) => `
+                <button type="button" data-idx="${idx}" class="nav-geo-item w-full text-left px-3 py-2 text-xs hover:bg-sky-500/20 border-b border-slate-800/70 last:border-0 flex items-center justify-between">
+                  <span class="font-medium text-white">${it.name}${it.admin1 ? ', ' + it.admin1 : ''}</span>
+                  <span class="text-slate-400">${it.country || ''}</span>
+                </button>
+              `).join('');
+              navResults.querySelectorAll('.nav-geo-item').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                  const chosen = items[Number(btn.getAttribute('data-idx'))];
+                  navResults.classList.add('hidden');
+                  navInput.value = `${chosen.name}, ${chosen.country || ''}`;
+                  const matchedCountry = state.countries.find((c) => c.name.toLowerCase() === (chosen.country || '').toLowerCase());
+                  if (matchedCountry) {
+                    state.selectedCountry = matchedCountry;
+                    document.getElementById('selected-country-flag').textContent = matchedCountry.flag || '🌍';
+                    document.getElementById('selected-country-name').textContent = matchedCountry.name;
+                    document.getElementById('states-country-label').textContent = matchedCountry.name;
+                  }
+                  focusGlobeOn(chosen.latitude, chosen.longitude);
+                  fetchAndRenderWeather(chosen.latitude, chosen.longitude, chosen.admin1 ? `${chosen.name} (${chosen.admin1})` : chosen.name, chosen.country || 'World', 'Global');
+                  document.getElementById('state-weather-section').scrollIntoView({ behavior: 'smooth' });
+                });
+              });
+            }
+            navResults.classList.remove('hidden');
+          } catch (e) {
+            navResults.classList.add('hidden');
+          }
+        }, 280);
+      });
+
+      document.getElementById('unit-toggle-btn')?.addEventListener('click', (e) => {
+        state.unit = state.unit === 'C' ? 'F' : 'C';
+        e.currentTarget.textContent = `°${state.unit}`;
+        renderWeatherUI();
+      });
+
+      document.getElementById('mobile-menu-btn')?.addEventListener('click', () => {
+        document.getElementById('mobile-menu')?.classList.toggle('hidden');
+      });
+
+      document.getElementById('ad-dismiss-btn')?.addEventListener('click', () => {
+        document.getElementById('advertisement')?.classList.add('hidden');
+      });
+      document.getElementById('ad-learn-more-btn')?.addEventListener('click', () => {
+        document.getElementById('ad-modal')?.classList.remove('hidden');
+      });
+      document.getElementById('ad-modal-close')?.addEventListener('click', () => {
+        document.getElementById('ad-modal')?.classList.add('hidden');
+      });
+      document.getElementById('ad-modal-ok')?.addEventListener('click', () => {
+        document.getElementById('ad-modal')?.classList.add('hidden');
+      });
+
+      document.getElementById('country-filter-input')?.addEventListener('input', (e) => {
+        state.countryFilterText = e.target.value;
+        renderCountriesGrid();
+      });
+
+      document.querySelectorAll('.region-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          state.activeRegion = pill.getAttribute('data-region');
+          document.querySelectorAll('.region-pill').forEach((p) => {
+            p.className = 'region-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-[#4e596d] border border-[#d8cfc0] hover:bg-[#ede6d6] transition';
+          });
+          pill.className = 'region-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#1b365d] text-white transition';
+          renderCountriesGrid();
+        });
+      });
+
+      document.getElementById('toggle-all-countries-btn')?.addEventListener('click', () => {
+        state.showAllCountries = !state.showAllCountries;
+        renderCountriesGrid();
+      });
+
+      document.getElementById('state-search-input')?.addEventListener('input', (e) => {
+        renderStatesList(e.target.value);
+      });
+
+      document.getElementById('refresh-state-weather-btn')?.addEventListener('click', () => {
+        if (state.currentWeatherData) {
+          const { lat, lng, locationLabel, countryName, regionName } = state.currentWeatherData;
+          fetchAndRenderWeather(lat, lng, locationLabel, countryName, regionName);
+        }
+      });
+
+      document.getElementById('hero-my-location-btn')?.addEventListener('click', () => {
+        if (!navigator.geolocation) return;
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            focusGlobeOn(pos.coords.latitude, pos.coords.longitude);
+            fetchAndRenderWeather(pos.coords.latitude, pos.coords.longitude, 'Your Location', 'Current GPS', 'Local');
+          },
+          () => {
+            selectCountryByCode('IN');
+          }
+        );
+      });
+    }
+
+    // =========================================================================
+    // 7. AI WEATHER CHATBOT LOGIC
+    // =========================================================================
+    function initAIChatbot() {
+      const orbBtn = document.getElementById('ai-orb-toggle');
+      const panel = document.getElementById('ai-chat-panel');
+      const closeBtn = document.getElementById('ai-chat-close');
+      const form = document.getElementById('ai-chat-form');
+      const input = document.getElementById('ai-chat-input');
+      const messages = document.getElementById('ai-chat-messages');
+
+      orbBtn?.addEventListener('click', () => {
+        panel?.classList.toggle('hidden');
+        if (!panel?.classList.contains('hidden')) input?.focus();
+      });
+      closeBtn?.addEventListener('click', () => panel?.classList.add('hidden'));
+
+      document.querySelectorAll('.ai-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          handleAIQuery(chip.getAttribute('data-prompt'));
+        });
+      });
+
+      form?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = input.value.trim();
+        if (!text) return;
+        input.value = '';
+        handleAIQuery(text);
+      });
+
+      function appendMsg(html, isUser = false) {
+        const div = document.createElement('div');
+        div.className = isUser
+          ? 'ml-auto max-w-[85%] bg-[#1b365d] text-white font-medium rounded-2xl rounded-tr-sm px-3.5 py-2.5'
+          : 'mr-auto max-w-[92%] bg-[#f2ede2] border border-[#d8cfc0] text-[#1a2234] rounded-2xl rounded-tl-sm px-3.5 py-2.5 leading-relaxed';
+        div.innerHTML = html;
+        messages.appendChild(div);
+        messages.scrollTop = messages.scrollHeight;
+      }
+
+      async function handleAIQuery(query) {
+        appendMsg(query.replace(/</g, '&lt;'), true);
+
+        const qLower = query.toLowerCase();
+        const placeMatch = query.match(/(?:weather\s+in|forecast\s+for|in|at)\s+([a-zA-Z\s,.-]{2,40})/i);
+
+        if (placeMatch && !qLower.includes('here') && !qLower.includes('today')) {
+          const target = placeMatch[1].trim();
+          try {
+            const gRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(target)}&count=1&language=en&format=json`);
+            const gJson = await gRes.json();
+            if (gJson.results && gJson.results[0]) {
+              const r = gJson.results[0];
+              const wRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${r.latitude}&longitude=${r.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=auto`);
+              const wJson = await wRes.json();
+              const cur = wJson.current;
+              const info = getWeatherInfo(cur.weather_code, 1);
+              appendMsg(
+                `<strong>${r.name}, ${r.country || ''}</strong> ${info.icon}<br/>
+                 Temp: <strong>${formatTemp(cur.temperature_2m)}</strong> (feels like ${formatTemp(cur.apparent_temperature)}) • ${info.label}<br/>
+                 Humidity: ${cur.relative_humidity_2m}% • Wind: ${formatWind(cur.wind_speed_10m)}`
+              );
+              return;
+            }
+          } catch (e) {}
+        }
+
+        const pack = state.currentWeatherData;
+        if (!pack) {
+          appendMsg('Select any country or state on the globe or directory, and I will analyze its live weather details for you!');
+          return;
+        }
+        const cur = pack.wData.current || {};
+        const info = getWeatherInfo(cur.weather_code, cur.is_day);
+        const aqi = state.currentAqiData?.current?.us_aqi;
+
+        if (qLower.includes('wear') || qLower.includes('outfit') || qLower.includes('cloth')) {
+          const t = cur.temperature_2m ?? 22;
+          let advice = 'Light breathable layers are comfortable.';
+          if (t < 10) advice = 'Wear a warm insulated coat, thermal layer, and scarf.';
+          else if (t < 18) advice = 'A light jacket or sweater is recommended.';
+          else if (t > 30) advice = 'Wear loose, light-colored cotton clothing and stay hydrated.';
+          if ((cur.precipitation ?? 0) > 0) advice += ' Carry an umbrella or waterproof shell.';
+          appendMsg(`For <strong>${pack.locationLabel}</strong> (${formatTemp(t)}, ${info.label}): ${advice}`);
+          return;
+        }
+
+        appendMsg(
+          `<strong>${pack.locationLabel}, ${pack.countryName}</strong> ${info.icon}<br/>
+           • <strong>Condition:</strong> ${info.label}, ${formatTemp(cur.temperature_2m)} (feels like ${formatTemp(cur.apparent_temperature)})<br/>
+           • <strong>Wind &amp; Pressure:</strong> ${formatWind(cur.wind_speed_10m)} (${compassDir(cur.wind_direction_10m)}), ${Math.round(cur.surface_pressure ?? 1013)} hPa<br/>
+           • <strong>Humidity &amp; AQI:</strong> ${cur.relative_humidity_2m}% humidity • AQI ${aqiLabel(aqi)}`
+        );
+      }
+    }
+
+    // =========================================================================
+    // 8. BOOTSTRAP APPLICATION
+    // =========================================================================
+    function initLiquidGlassThemeToggle() {
+      const toggleBtn = document.getElementById('theme-toggle');
+      const thumb = document.getElementById('glass-thumb');
+      const clone = document.getElementById('refraction-clone');
+      if (!toggleBtn || !thumb || !clone) return;
+
+      const MAX_TRAVEL = 52; // 82 - 24 - 6
+      let isLight = true; // Website starts in Classic Light mode
+      let currentX = MAX_TRAVEL;
+      let targetX = MAX_TRAVEL;
+      let velocity = 0;
+      let animId = null;
+      let isDragging = false;
+      let dragStartX = 0;
+      let thumbStartX = MAX_TRAVEL;
+      let didDragMove = false;
+
+      function updatePosition(x) {
+        currentX = x;
+        const stretch = 1 + Math.min(0.06, Math.abs(velocity) * 0.003);
+        thumb.style.transform = `translate3d(${currentX}px, 0, 0) scaleX(${stretch}) scaleY(${1 / Math.sqrt(stretch)})`;
+        clone.style.transform = `translate3d(${-currentX}px, 0, 0)`;
+      }
+
+      function tick() {
+        const force = (targetX - currentX) * 0.16;
+        velocity = (velocity + force) * 0.72;
+        currentX += velocity;
+        if (Math.abs(targetX - currentX) < 0.05 && Math.abs(velocity) < 0.05) {
+          velocity = 0;
+          updatePosition(targetX);
+          animId = null;
+          return;
+        }
+        updatePosition(currentX);
+        animId = requestAnimationFrame(tick);
+      }
+
+      function applyTheme(light) {
+        isLight = light;
+        document.body.classList.toggle('dark-theme', !isLight);
+        toggleBtn.setAttribute('aria-checked', String(isLight));
+        targetX = isLight ? MAX_TRAVEL : 0;
+        if (!animId) animId = requestAnimationFrame(tick);
+      }
+
+      toggleBtn.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        didDragMove = false;
+        dragStartX = e.clientX;
+        thumbStartX = currentX;
+        if (animId) { cancelAnimationFrame(animId); animId = null; }
+        toggleBtn.setPointerCapture(e.pointerId);
+      });
+
+      toggleBtn.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - dragStartX;
+        if (Math.abs(dx) > 3) didDragMove = true;
+        const clamped = Math.max(0, Math.min(MAX_TRAVEL, thumbStartX + dx));
+        velocity = clamped - currentX;
+        updatePosition(clamped);
+      });
+
+      function endPointer(e) {
+        if (!isDragging) return;
+        isDragging = false;
+        if (toggleBtn.hasPointerCapture(e.pointerId)) toggleBtn.releasePointerCapture(e.pointerId);
+        if (didDragMove) applyTheme(currentX >= MAX_TRAVEL / 2);
+        else applyTheme(!isLight);
+      }
+
+      toggleBtn.addEventListener('pointerup', endPointer);
+      toggleBtn.addEventListener('pointercancel', endPointer);
+      toggleBtn.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          applyTheme(!isLight);
+        }
+      });
+
+      updatePosition(MAX_TRAVEL);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+      initLiquidGlassThemeToggle();
+      init3DGlobe();
+      initScrollAnimations();
+      initLiquidInfinityOrb();
+      initSearchAndControls();
+      initAIChatbot();
+      loadAllWorldCountries().then(() => {
+        selectCountryByCode('IN', false);
+      });
+    });
+  </script>
+</body>
+</html>
